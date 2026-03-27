@@ -4,53 +4,29 @@ from adapters import register_custom_endpoint, get_adapter, BUILT_IN
 
 router = APIRouter(prefix="/adapters", tags=["6. Adapters"])
 
-
-@router.post("/", summary="Register any custom publish endpoint")
+@router.post("/", summary="Register a custom publish endpoint (any CMS, webhook, API)")
 async def register(endpoint: CustomEndpoint):
     """
-    ### Register any CMS, webhook, or API as a publish target.
+    payload_template supports {{placeholders}}:
+    {{title}}, {{body}}, {{summary}}, {{tags}}, {{author}}, {{language}}
 
-    ### Payload template placeholders:
-    `{{title}}`, `{{body}}`, `{{summary}}`, `{{tags}}`, `{{author}}`, `{{language}}`, `{{category}}`
-
-    ### Example:
-    ```json
+    Example:
     {
-      "name": "my_website",
-      "url": "https://mysite.com/api/articles",
-      "method": "POST",
-      "headers": {"X-API-Key": "secret123"},
-      "auth_type": "api_key",
-      "auth_value": "secret123",
-      "payload_template": {
-        "articleTitle": "{{title}}",
-        "articleBody": "{{body}}",
-        "metaTags": "{{tags}}"
-      }
+      "name": "my_cms",
+      "url": "https://mycms.com/api/post",
+      "headers": {"Authorization": "Bearer token123"},
+      "payload_template": {"articleTitle": "{{title}}", "content": "{{body}}"}
     }
-    ```
     """
     await register_custom_endpoint(endpoint)
-    return {
-        "message": f"Adapter '{endpoint.name}' registered successfully",
-        "channel": endpoint.name,
-        "use_in_publish": f"Add '{endpoint.name}' to channels array in POST /publish",
-    }
-
+    return {"message": f"Adapter '{endpoint.name}' registered", "channel": endpoint.name}
 
 @router.get("/", summary="List all available adapters")
 async def list_adapters():
-    return {
-        "built_in": list(BUILT_IN.keys()),
-        "custom": "Query MongoDB custom_endpoints collection for user-registered adapters",
-    }
+    return {"built_in": list(BUILT_IN.keys()), "note": "Custom adapters stored in MongoDB"}
 
-
-@router.get("/{channel}", summary="Check adapter availability")
-async def check_adapter(channel: str):
+@router.get("/{channel}", summary="Check if adapter exists for a channel")
+async def check(channel: str):
     adapter = await get_adapter(channel)
-    return {
-        "channel": channel,
-        "available": adapter is not None,
-        "type": "built-in" if channel in BUILT_IN else "custom",
-    }
+    return {"channel": channel, "available": adapter is not None,
+            "type": "built-in" if channel in BUILT_IN else "custom"}

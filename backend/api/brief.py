@@ -1,27 +1,32 @@
-from fastapi import APIRouter
-from models.brief import ContentBriefInput
-from pipeline.orchestrator import create_pipeline, run_draft_step
+from pydantic import BaseModel, Field
+from typing import Optional, List
+from enum import Enum
+from datetime import datetime
 
-router = APIRouter(prefix="/brief", tags=["1. Brief"])
+
+class ContentTone(str, Enum):
+    NEUTRAL = "neutral"
+    FORMAL = "formal"
+    CONVERSATIONAL = "conversational"
+    INVESTIGATIVE = "investigative"
 
 
-@router.post("/", summary="Submit content brief. RSE extracts state. Draft Agent runs.")
-async def submit_brief(brief: ContentBriefInput):
-    """
-    ### What happens:
-    1. RSE extracts CognitionState from your brief (ONCE, never repeated)
-    2. Draft Agent writes the full article using RSE context + delta only
-    3. Returns pipeline_id — use this for all next calls
+class TargetAudience(str, Enum):
+    RETAIL_INVESTOR = "retail_investor"
+    INSTITUTIONAL = "institutional"
+    GENERAL_PUBLIC = "general_public"
+    ENTERPRISE = "enterprise"
 
-    ### Next step: `POST /pipeline/{pipeline_id}/compliance`
-    """
-    pipeline_id = await create_pipeline(brief)
-    state = await run_draft_step(pipeline_id)
-    return {
-        "pipeline_id": pipeline_id,
-        "status": state["status"],
-        "current_step": state["current_step"],
-        "headline": state["article"]["headline"] if state.get("article") else None,
-        "error": state.get("error"),
-        "next_step": f"POST /pipeline/{pipeline_id}/compliance",
-    }
+
+class ContentBriefInput(BaseModel):
+    title: Optional[str] = None
+    topic: str = Field(..., min_length=10, description="What to write about — be specific")
+    tone: ContentTone = ContentTone.NEUTRAL
+    audience: TargetAudience = TargetAudience.GENERAL_PUBLIC
+    channels: List[str] = Field(default=["web"], description="e.g. web, whatsapp, twitter, email, or custom adapter name")
+    languages: List[str] = Field(default=["en"], description="ISO codes: en, hi, ta, te, bn, mr")
+    word_count: int = Field(default=600, ge=100, le=5000)
+    compliance_domain: str = Field(default="general", description="sebi | healthcare | finance | general")
+    category: str = Field(default="general", description="markets | economy | tech | finance | world | general")
+    raw_data: Optional[str] = Field(default=None, description="Paste raw report/data to transform into article")
+    custom_instructions: Optional[str] = None
