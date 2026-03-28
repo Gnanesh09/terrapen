@@ -11,11 +11,5 @@ class WordPressAdapter(BaseAdapter):
             title, content = loc.title, loc.body
         else:
             title, content = article.headline, article.body_long
-        return {
-            "title": title,
-            "content": content,
-            "status": "publish",
-            "tags": article.tags,
-            "lang": language,
-            "meta": {"author": article.author, "category": article.category},
-        }
+        return {"title": title, "content": content, "status": "publish",
+                "tags": article.tags, "lang": language}

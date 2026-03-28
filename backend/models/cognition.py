@@ -4,13 +4,8 @@ from datetime import datetime
 
 
 class CognitionState(BaseModel):
-    """
-    RSE Stable Reasoning State.
-    Extracted ONCE from the brief. All agents receive deltas on top of this.
-    Never re-sent in full — only the delta goes to each agent.
-    """
     pipeline_id: str
-    goal: str
+    goal: str = ""
     constraints: List[str] = []
     assumptions: List[str] = []
     audience_profile: Dict[str, Any] = {}
@@ -27,7 +22,6 @@ class CognitionState(BaseModel):
 
 
 class CognitionDelta(BaseModel):
-    """Only the NEW information added at each pipeline step."""
     pipeline_id: str
     step: str
     delta_content: Dict[str, Any] = {}

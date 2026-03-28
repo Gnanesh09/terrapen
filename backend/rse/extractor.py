@@ -7,22 +7,22 @@ from core.exceptions import RSEExtractionFailed
 
 settings = get_settings()
 
-EXTRACTION_PROMPT = """You are the RSE Extractor. Convert this content brief into a structured CognitionState JSON.
-This is extracted ONCE and reused by all downstream agents as stable context.
+EXTRACTION_PROMPT = """You are the RSE Extractor. Convert this content brief into a CognitionState JSON.
+Extracted ONCE. Reused by all downstream agents as stable context.
 
 Content Brief:
 {brief}
 
-Return ONLY valid JSON, no markdown:
-{
-  "goal": "core content objective in one clear sentence",
-  "constraints": ["list of hard rules"],
-  "assumptions": ["list of inferred context"],
-  "audience_profile": {"type": "...", "knowledge_level": "beginner|intermediate|expert", "interests": ["..."]},
-  "tone_profile": {"formality": "formal|neutral|casual", "voice": "active|passive", "style": "informative|analytical|storytelling"},
+Return ONLY valid JSON, no markdown, no explanation:
+{{
+  "goal": "core content objective in one sentence",
+  "constraints": ["hard rule 1", "hard rule 2"],
+  "assumptions": ["inferred context 1", "inferred context 2"],
+  "audience_profile": {{"type": "general_public", "knowledge_level": "intermediate", "interests": ["finance"]}},
+  "tone_profile": {{"formality": "neutral", "voice": "active", "style": "informative"}},
   "compliance_rules": ["active compliance constraints based on domain"],
-  "open_questions": ["unresolved ambiguities"]
-}"""
+  "open_questions": ["unresolved ambiguities in brief"]
+}}"""
 
 
 def _get_llm():
@@ -42,8 +42,7 @@ async def extract_cognition_state(
     languages: list,
 ) -> CognitionState:
     try:
-        llm = _get_llm()
-        chain = ChatPromptTemplate.from_template(EXTRACTION_PROMPT) | llm | JsonOutputParser()
+        chain = ChatPromptTemplate.from_template(EXTRACTION_PROMPT) | _get_llm() | JsonOutputParser()
         extracted = await chain.ainvoke({"brief": brief_text})
         return CognitionState(
             pipeline_id=pipeline_id,

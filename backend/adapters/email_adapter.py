@@ -11,9 +11,6 @@ class EmailAdapter(BaseAdapter):
             subject, preview = loc.title, loc.summary
         else:
             subject, preview = article.headline, article.body_short
-        return {
-            "subject": subject,
-            "preview_text": preview[:150] if preview else "",
-            "html_body": f"<h1>{subject}</h1><p>{preview}</p>",
-            "tags": article.tags,
-        }
+        return {"subject": subject, "preview_text": preview[:150],
+                "html_body": f"<h1>{subject}</h1><p>{preview}</p>",
+                "tags": article.tags}

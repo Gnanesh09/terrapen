@@ -33,12 +33,18 @@ async def get_tracker(pipeline_id: str) -> TokenTracker:
     return _trackers[pipeline_id]
 
 
-async def update_state(pipeline_id: str, step: str, delta_content: dict, delta_text: str = "") -> CognitionState:
+async def update_state(
+    pipeline_id: str,
+    step: str,
+    delta_content: dict,
+    delta_text: str = "",
+) -> CognitionState:
     tracker = await get_tracker(pipeline_id)
     tracker.record_rse(step, delta_text)
     tracker.record_baseline(step, delta_text * 4)
     delta = CognitionDelta(
-        pipeline_id=pipeline_id, step=step,
+        pipeline_id=pipeline_id,
+        step=step,
         delta_content=delta_content,
         delta_tokens=tracker.rse_tokens.get(step, 0),
     )

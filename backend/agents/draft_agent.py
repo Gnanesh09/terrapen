@@ -7,23 +7,23 @@ DRAFT_PROMPT = """{rse_context}
 
 NEW INPUT (delta only):
 Topic: {topic}
-Word Count Target: {word_count}
+Word Count: {word_count}
 Category: {category}
-Raw Data/Source Material: {raw_data}
+Raw Data: {raw_data}
 
-Write a high-quality news article. Respond in EXACTLY this format:
+Write a high-quality news article in EXACTLY this format:
 
-HEADLINE: [compelling headline here]
+HEADLINE: [headline here]
 BODY:
-[full article body, {word_count} words, multiple paragraphs]
-SUMMARY: [200-word summary]
+[full article body here]
+SUMMARY: [200 word summary]
 BULLETS:
 - [key point 1]
 - [key point 2]
 - [key point 3]
 - [key point 4]
 - [key point 5]
-TAGS: [tag1, tag2, tag3, tag4]
+TAGS: tag1, tag2, tag3, tag4
 """
 
 
@@ -39,20 +39,16 @@ class DraftAgent(BaseAgent):
         category: str = "general",
     ) -> Article:
         state = await self.get_context(pipeline_id)
-        rse_ctx = self.build_rse_context(state)
-
         chain = ChatPromptTemplate.from_template(DRAFT_PROMPT) | self.get_llm(temperature=0.6)
         response = await chain.ainvoke({
-            "rse_context": rse_ctx,
+            "rse_context": self.build_rse_context(state),
             "topic": topic,
             "word_count": word_count,
             "category": category,
             "raw_data": raw_data or "None provided",
         })
-
         parsed = self._parse(response.content)
         await update_state(pipeline_id, "draft", {}, delta_text=topic)
-
         return Article(
             pipeline_id=pipeline_id,
             headline=parsed["headline"],
@@ -67,7 +63,6 @@ class DraftAgent(BaseAgent):
         result = {"headline": "", "body": "", "summary": "", "bullets": [], "tags": []}
         current = None
         body_lines, summary_lines = [], []
-
         for line in content.strip().split("\n"):
             if line.startswith("HEADLINE:"):
                 result["headline"] = line.replace("HEADLINE:", "").strip()
@@ -89,7 +84,6 @@ class DraftAgent(BaseAgent):
                 summary_lines.append(line.strip())
             elif current == "bullets" and line.startswith("- "):
                 result["bullets"].append(line[2:].strip())
-
         result["body"] = "\n".join(body_lines).strip()
         result["summary"] = " ".join(summary_lines).strip()
         return result

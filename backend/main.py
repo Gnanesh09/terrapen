@@ -9,47 +9,34 @@ from api.publish import router as publish_router
 from api.analytics import router as analytics_router
 from api.adapters import router as adapters_router
 
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await connect_db()
     yield
     await close_db()
 
-
 app = FastAPI(
-    title="ZOOFLY Content OS",
+    title="ZOOFLY Content OS — Backend API",
     description="""
 ## The Cursor for Enterprise Content Operations
 
-AI-powered 5-agent pipeline: Brief -> Draft -> Compliance -> Localize -> Analytics -> Publish
+5-agent AI pipeline powered by the Reasoning State Engine (RSE).
 
-Powered by the Reasoning State Engine (RSE) -- 70-80% fewer tokens per pipeline run.
-
----
-
-## Full Postman Test Flow
-
-| Step | Method | Endpoint | Action |
-|------|--------|----------|--------|
-| 1 | POST | `/brief` | Submit brief. RSE runs. Draft created. Get `pipeline_id` |
-| 2 | POST | `/pipeline/{id}/compliance` | Run compliance check |
-| 3 | POST | `/review` | Accept / reject / modify |
-| 4 | GET | `/pipeline/{id}/tokens` | See token savings |
-| 5 | POST | `/adapters` | Register your custom endpoint |
-| 6 | POST | `/publish` | Publish to all channels |
-| 7 | GET | `/publish/articles` | React frontend fetches this |
+### Full Postman Test Flow:
+1. `POST /brief` → get pipeline_id
+2. `POST /pipeline/{id}/compliance` → check flags
+3. `POST /review` → accept/reject/modify
+4. `GET /pipeline/{id}/tokens` → see 80% token savings
+5. `POST /adapters` → register any publish endpoint
+6. `POST /publish` → publish to all channels
+7. `GET /publish/articles` → frontend fetches published articles
     """,
     version="1.0.0",
-    lifespan=lifespan,
+    lifespan=lifespan
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+app.add_middleware(CORSMiddleware, allow_origins=["*"],
+                   allow_methods=["*"], allow_headers=["*"])
 
 app.include_router(brief_router)
 app.include_router(pipeline_router)
@@ -58,16 +45,10 @@ app.include_router(publish_router)
 app.include_router(analytics_router)
 app.include_router(adapters_router)
 
-
 @app.get("/", tags=["Health"])
 async def root():
-    return {
-        "service": "ZOOFLY Content OS",
-        "version": "1.0.0",
-        "docs": "/docs",
-        "status": "running",
-    }
-
+    return {"service": "ZOOFLY Content OS", "version": "1.0.0",
+            "docs": "/docs", "status": "running"}
 
 @app.get("/health", tags=["Health"])
 async def health():

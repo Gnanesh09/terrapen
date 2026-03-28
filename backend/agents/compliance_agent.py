@@ -12,36 +12,32 @@ COMPLIANCE DOMAIN: {domain}
 ACTIVE RULES:
 {rules}
 
-Article to review (delta):
+Article to review:
 {article_body}
 
-Review for compliance violations. Return ONLY valid JSON:
+Return ONLY valid JSON:
 {{
   "flags": [
     {{
-      "line_number": null,
-      "original_text": "exact text that violates",
-      "flagged_reason": "specific reason why",
-      "suggested_replacement": "compliant replacement text",
+      "original_text": "exact violating text",
+      "flagged_reason": "why it violates",
+      "suggested_replacement": "compliant replacement",
       "severity": "high",
       "rule_id": "SEBI_001"
     }}
   ],
   "overall_status": "clean"
 }}
-If no violations found: {{"flags": [], "overall_status": "clean"}}
+If no violations: {{"flags": [], "overall_status": "clean"}}
 """
 
 
 class ComplianceAgent(BaseAgent):
     name = "compliance"
 
-    async def run(
-        self, pipeline_id: str, article: Article, domain: str = "general"
-    ) -> ComplianceReport:
+    async def run(self, pipeline_id: str, article: Article, domain: str = "general") -> ComplianceReport:
         state = await self.get_context(pipeline_id)
         rules = get_rules_for_domain(domain)
-
         chain = (
             ChatPromptTemplate.from_template(COMPLIANCE_PROMPT)
             | self.get_llm(temperature=0.0)
@@ -53,19 +49,13 @@ class ComplianceAgent(BaseAgent):
             "rules": "\n".join([f"- {r}" for r in rules]),
             "article_body": article.body_long,
         })
-
         flags = []
         for f in result.get("flags", []):
             try:
                 flags.append(ComplianceFlag(**f))
             except Exception:
                 pass
-
-        await update_state(
-            pipeline_id, "compliance", {},
-            delta_text=article.body_long[:500]
-        )
-
+        await update_state(pipeline_id, "compliance", {}, delta_text=article.body_long[:500])
         return ComplianceReport(
             pipeline_id=pipeline_id,
             flags=flags,

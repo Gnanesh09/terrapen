@@ -22,7 +22,7 @@ class ComplianceFlag(BaseModel):
 class ComplianceReport(BaseModel):
     pipeline_id: str
     flags: List[ComplianceFlag] = []
-    overall_status: str = "pending"   # pending | clean | flagged | approved
+    overall_status: str = "pending"
     reviewed_by: Optional[str] = None
     reviewed_at: Optional[datetime] = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
@@ -32,5 +32,5 @@ class HumanGateDecision(BaseModel):
     pipeline_id: str
     gate: str = Field(..., description="compliance | publish_approval")
     decision: str = Field(..., description="accept | reject | modify")
-    modifications: Optional[str] = Field(default=None, description="New article body if decision=modify")
+    modifications: Optional[str] = None
     reviewer: str = "editor"

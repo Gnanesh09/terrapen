@@ -11,10 +11,5 @@ class WhatsAppAdapter(BaseAdapter):
             headline, bullets = loc.title, loc.bullets
         else:
             headline, bullets = article.headline, article.body_bullets
-        bullet_text = "\n".join([f"- {b}" for b in bullets[:3]])
-        message = f"*{headline}*\n\n{bullet_text}\n\n_ZOOFLY News_"
-        return {
-            "messaging_product": "whatsapp",
-            "type": "text",
-            "text": {"body": message},
-        }
+        text = f"*{headline}*\n\n" + "\n".join([f"- {b}" for b in bullets[:3]])
+        return {"messaging_product": "whatsapp", "type": "text", "text": {"body": text}}

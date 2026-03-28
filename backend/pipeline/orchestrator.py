@@ -1,5 +1,5 @@
 from models.brief import ContentBriefInput
-from models.article import Article, ArticleStatus
+from models.article import Article
 from agents.draft_agent import DraftAgent
 from agents.compliance_agent import ComplianceAgent
 from agents.localization_agent import LocalizationAgent
@@ -10,17 +10,26 @@ from datetime import datetime
 from typing import Optional
 import uuid
 
+
 async def _save(state: dict):
     db = get_db()
     state["updated_at"] = datetime.utcnow().isoformat()
-    await db["pipelines"].replace_one({"_id": state["pipeline_id"]}, {**state, "_id": state["pipeline_id"]}, upsert=True)
+    await db["pipelines"].replace_one(
+        {"_id": state["pipeline_id"]},
+        {**state, "_id": state["pipeline_id"]},
+        upsert=True
+    )
+
 
 async def get_pipeline(pipeline_id: str) -> Optional[dict]:
     db = get_db()
     doc = await db["pipelines"].find_one({"_id": pipeline_id})
     if doc:
         doc.pop("_id", None)
+        doc.pop("pipeline_id", None)    # ← add this line
+        doc["pipeline_id"] = pipeline_id
     return doc
+
 
 async def create_pipeline(brief: ContentBriefInput) -> str:
     pipeline_id = str(uuid.uuid4())
@@ -40,13 +49,15 @@ async def create_pipeline(brief: ContentBriefInput) -> str:
     await initialize_pipeline(pipeline_id, brief)
     return pipeline_id
 
+
 async def run_draft_step(pipeline_id: str) -> dict:
     state = await get_pipeline(pipeline_id)
     brief = ContentBriefInput(**state["brief"])
     try:
-        agent = DraftAgent()
-        article = await agent.run(pipeline_id, brief.topic, brief.word_count,
-                                   brief.raw_data or "", brief.category or "general")
+        article = await DraftAgent().run(
+            pipeline_id, brief.topic, brief.word_count,
+            brief.raw_data or "", brief.category or "general"
+        )
         state["article"] = article.model_dump(mode="json")
         state["current_step"] = "draft_complete"
         state["status"] = "awaiting_human"
@@ -56,17 +67,18 @@ async def run_draft_step(pipeline_id: str) -> dict:
     await _save(state)
     return state
 
+
 async def run_compliance_step(pipeline_id: str) -> dict:
     state = await get_pipeline(pipeline_id)
     brief = ContentBriefInput(**state["brief"])
     article = Article(**state["article"])
     try:
-        agent = ComplianceAgent()
-        report = await agent.run(pipeline_id, article, brief.compliance_domain)
+        report = await ComplianceAgent().run(pipeline_id, article, brief.compliance_domain)
         state["compliance_report"] = report.model_dump(mode="json")
         state["current_step"] = "compliance_complete"
-        state["status"] = "awaiting_human" if report.flags else "running"
-        if not report.flags:
+        if report.flags:
+            state["status"] = "awaiting_human"
+        else:
             state = await _run_post_compliance(pipeline_id, state)
     except Exception as e:
         state["status"] = "failed"
@@ -74,15 +86,14 @@ async def run_compliance_step(pipeline_id: str) -> dict:
     await _save(state)
     return state
 
+
 async def _run_post_compliance(pipeline_id: str, state: dict) -> dict:
     brief = ContentBriefInput(**state["brief"])
     article = Article(**state["article"])
-    loc = LocalizationAgent()
-    article = await loc.run(pipeline_id, article, brief.languages)
+    article = await LocalizationAgent().run(pipeline_id, article, brief.languages)
     state["article"] = article.model_dump(mode="json")
     state["current_step"] = "localization_complete"
-    an = AnalyticsAgent()
-    insight = await an.run(pipeline_id, article)
+    insight = await AnalyticsAgent().run(pipeline_id, article)
     state["insight"] = insight.model_dump(mode="json")
     state["current_step"] = "analytics_complete"
     tracker = await get_tracker(pipeline_id)

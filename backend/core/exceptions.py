@@ -13,12 +13,12 @@ class InvalidGateDecision(HTTPException):
 
 class AdapterNotFound(HTTPException):
     def __init__(self, channel: str):
-        super().__init__(status_code=404, detail=f"No adapter registered for channel: '{channel}'")
+        super().__init__(status_code=404, detail=f"No adapter for channel: '{channel}'")
 
 
 class RSEExtractionFailed(HTTPException):
     def __init__(self, reason: str = ""):
-        super().__init__(status_code=500, detail=f"RSE cognition extraction failed. {reason}")
+        super().__init__(status_code=500, detail=f"RSE extraction failed. {reason}")
 
 
 class ArticleNotFound(HTTPException):

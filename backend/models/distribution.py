@@ -12,19 +12,12 @@ class PublishStatus(str, Enum):
 
 
 class CustomEndpoint(BaseModel):
-    """
-    User-defined publish endpoint.
-    payload_template supports {{placeholders}}: {{title}}, {{body}}, {{summary}}, {{tags}}, {{author}}, {{language}}
-    """
-    name: str = Field(..., description="Unique channel name e.g. ndtv_cms, my_website")
-    url: str = Field(..., description="Full API endpoint URL")
+    name: str
+    url: str
     method: str = "POST"
     headers: Dict[str, str] = {}
-    payload_template: Dict[str, Any] = Field(
-        default={},
-        description="Use {{title}}, {{body}}, {{summary}}, {{tags}}, {{author}} as placeholders"
-    )
-    auth_type: str = Field(default="none", description="none | bearer | api_key | basic")
+    payload_template: Dict[str, Any] = {}
+    auth_type: str = "none"
     auth_value: Optional[str] = None
 
 

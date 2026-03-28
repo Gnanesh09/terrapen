@@ -7,11 +7,11 @@ from rse.engine import update_state
 
 ANALYTICS_PROMPT = """{rse_context}
 
-Predict engagement for this content (delta):
+Predict engagement for this content:
 Headline: {headline}
 Tags: {tags}
 Category: {category}
-Target Channels: {channels}
+Channels: {channels}
 
 Return ONLY valid JSON:
 {{
@@ -20,8 +20,8 @@ Return ONLY valid JSON:
   "recommended_channels": ["web", "whatsapp"],
   "audience_fit_score": 0.82,
   "seo_score": 0.75,
-  "trending_tags": ["rbi", "repo rate", "home loans"],
-  "insight_summary": "This article on RBI rate cuts is highly relevant to retail investors. Best published on weekday mornings when financial news consumption peaks."
+  "trending_tags": ["tag1", "tag2"],
+  "insight_summary": "brief insight about this content"
 }}
 """
 

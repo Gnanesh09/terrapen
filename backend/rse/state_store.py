@@ -19,14 +19,15 @@ async def get_state(pipeline_id: str) -> CognitionState | None:
     doc = await db[_COL].find_one({"_id": pipeline_id})
     if not doc:
         return None
-    doc.pop("_id")
+    doc.pop("_id", None)
+    doc.pop("pipeline_id", None)          # ← THIS is the fix — remove it before unpacking
     return CognitionState(pipeline_id=pipeline_id, **doc)
 
 
 async def apply_delta(pipeline_id: str, delta: CognitionDelta) -> CognitionState:
     state = await get_state(pipeline_id)
     if not state:
-        raise ValueError(f"CognitionState not found for pipeline: {pipeline_id}")
+        raise ValueError(f"CognitionState not found: {pipeline_id}")
     checkpoint = {
         "version": state.version,
         "step": delta.step,
@@ -51,7 +52,8 @@ async def rollback_state(pipeline_id: str, to_version: int) -> CognitionState:
         if cp["version"] == to_version:
             snap = cp["snapshot"]
             snap.pop("_id", None)
+            snap.pop("pipeline_id", None)   # ← same fix here too
             rolled = CognitionState(pipeline_id=pipeline_id, **snap)
             await save_state(rolled)
             return rolled
-    raise ValueError(f"Checkpoint version {to_version} not found")
+    raise ValueError(f"Checkpoint v{to_version} not found")

@@ -1,0 +1,64 @@
+{
+  "info": {
+    "name": "ZOOFLY Content OS",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base", "value": "http://localhost:8000" },
+    { "key": "pid", "value": "PASTE_PIPELINE_ID_HERE" }
+  ],
+  "item": [
+    { "name": "Health", "request": { "method": "GET", "url": "{{base}}/" } },
+    {
+      "name": "Submit Brief",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/brief",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"topic\": \"RBI cuts repo rate by 25 basis points — impact on home loans\",\n  \"tone\": \"neutral\",\n  \"audience\": \"retail_investor\",\n  \"channels\": [\"web\", \"whatsapp\"],\n  \"languages\": [\"en\", \"hi\"],\n  \"word_count\": 600,\n  \"compliance_domain\": \"sebi\",\n  \"category\": \"markets\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Run Compliance",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/pipeline/{{pid}}/compliance"
+      }
+    },
+    {
+      "name": "Accept Review",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/review",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"pipeline_id\": \"{{pid}}\",\n  \"gate\": \"compliance\",\n  \"decision\": \"accept\",\n  \"reviewer\": \"editor1\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Token Savings",
+      "request": { "method": "GET", "url": "{{base}}/pipeline/{{pid}}/tokens" }
+    },
+    {
+      "name": "Publish",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/publish",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"pipeline_id\": \"{{pid}}\",\n  \"channels\": [\"my_website\"],\n  \"language\": \"en\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Get Published Articles",
+      "request": { "method": "GET", "url": "{{base}}/publish/articles" }
+    }
+  ]
+}

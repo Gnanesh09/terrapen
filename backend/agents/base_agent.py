@@ -19,16 +19,14 @@ class BaseAgent:
         )
 
     async def get_context(self, pipeline_id: str) -> CognitionState:
-        """Fetch RSE stable state. Agents NEVER receive full history."""
         return await get_state(pipeline_id)
 
     def build_rse_context(self, state: CognitionState) -> str:
-        """Compact RSE context passed to each agent. Far fewer tokens than full history."""
         return (
-            f"RSE CONTEXT (stable, extracted once):\n"
+            f"RSE CONTEXT (stable, extracted once - do not re-derive):\n"
             f"Goal: {state.goal}\n"
             f"Audience: {state.audience_profile}\n"
             f"Tone: {state.tone_profile}\n"
             f"Constraints: {', '.join(state.constraints)}\n"
-            f"Compliance: {', '.join(state.compliance_rules)}\n"
+            f"Compliance Rules: {', '.join(state.compliance_rules)}\n"
         )

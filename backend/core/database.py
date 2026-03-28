@@ -8,7 +8,6 @@ _client: AsyncIOMotorClient = None
 async def connect_db():
     global _client
     _client = AsyncIOMotorClient(settings.mongodb_url)
-    # Verify connection
     await _client.admin.command("ping")
     print("✅ MongoDB Atlas connected")
 

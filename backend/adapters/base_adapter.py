@@ -9,29 +9,20 @@ class BaseAdapter(ABC):
 
     @abstractmethod
     def transform(self, article: Article, language: str = "en") -> dict:
-        """Transform ZOOFLY article to platform-specific payload."""
         pass
 
-    async def publish(
-        self,
-        article: Article,
-        endpoint: str,
-        headers: dict = {},
-        language: str = "en",
-    ) -> PublishResult:
+    async def publish(self, article: Article, endpoint: str,
+                      headers: dict = {}, language: str = "en") -> PublishResult:
         payload = self.transform(article, language)
         try:
             async with httpx.AsyncClient(timeout=15.0) as client:
-                response = await client.post(endpoint, json=payload, headers=headers)
+                r = await client.post(endpoint, json=payload, headers=headers)
                 return PublishResult(
                     channel=self.channel_name,
-                    status=PublishStatus.SUCCESS if response.status_code < 300 else PublishStatus.FAILED,
-                    response_code=response.status_code,
-                    published_url=response.headers.get("Location"),
+                    status=PublishStatus.SUCCESS if r.status_code < 300 else PublishStatus.FAILED,
+                    response_code=r.status_code,
+                    published_url=r.headers.get("Location"),
                 )
         except Exception as e:
-            return PublishResult(
-                channel=self.channel_name,
-                status=PublishStatus.FAILED,
-                error_message=str(e),
-            )
+            return PublishResult(channel=self.channel_name,
+                                 status=PublishStatus.FAILED, error_message=str(e))
