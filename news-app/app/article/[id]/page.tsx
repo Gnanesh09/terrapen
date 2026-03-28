@@ -3,6 +3,7 @@ import { formatDate, categoryColor, LANGUAGE_NAMES } from "@/lib/utils";
 import { Clock, User, Tag, ArrowLeft, Globe } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import LocalizedSection from "@/components/LocalizedSection";
 
 export const revalidate = 60;
 
@@ -11,7 +12,7 @@ export default async function ArticlePage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = await params; // ← await here too
+  const { id } = await params;
 
   let article;
   try {
@@ -115,35 +116,23 @@ export default async function ArticlePage({
         </div>
       )}
 
-      {/* Localized Versions */}
+      {/* Localized Versions — expandable */}
       {languages.length > 0 && (
-        <div className="border-t border-gray-100 pt-8">
-          <div className="flex items-center gap-2 mb-4">
+        <div className="border-t border-gray-100 pt-8 mt-8">
+          <div className="flex items-center gap-2 mb-6">
             <Globe className="w-4 h-4 text-gray-400" />
             <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest">
-              Also Available In
+              Read in Other Languages
             </h3>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {languages.map((lang) => {
-              const loc = article.localized_versions[lang];
-              return (
-                <div
-                  key={lang}
-                  className="bg-gray-50 rounded-xl p-4 border border-gray-100"
-                >
-                  <span className="text-xs font-bold bg-black text-white px-2 py-0.5 rounded-full">
-                    {LANGUAGE_NAMES[lang] || lang}
-                  </span>
-                  <h4 className="font-semibold text-gray-800 text-sm mt-2 mb-1">
-                    {loc.title}
-                  </h4>
-                  <p className="text-gray-500 text-xs line-clamp-3">
-                    {loc.summary}
-                  </p>
-                </div>
-              );
-            })}
+          <div className="space-y-4">
+            {languages.map((lang) => (
+              <LocalizedSection
+                key={lang}
+                lang={lang}
+                loc={article.localized_versions[lang]}
+              />
+            ))}
           </div>
         </div>
       )}

@@ -8,7 +8,7 @@ from adapters import get_adapter
 from governance.brand_monitor import brand_monitor
 from core.database import get_db
 from datetime import datetime
-
+from fastapi import APIRouter, Query
 router = APIRouter(prefix="/publish", tags=["4. Publish"])
 
 
@@ -51,7 +51,7 @@ async def publish(request: PublishRequest):
     article_doc = article.model_dump(mode="json")
     article_doc["_id"] = request.pipeline_id
     article_doc["published_at"] = datetime.utcnow().isoformat()
-    await db["published_articles"].replace_one({"_id": request.pipeline_id}, article_doc, upsert=True)
+    await db["articles"].replace_one({"_id": request.pipeline_id}, article_doc, upsert=True)
     state["status"] = "completed"
     state["current_step"] = "published"
     await _save(state)
@@ -59,25 +59,68 @@ async def publish(request: PublishRequest):
             "success_count": job.success_count, "failed_count": job.failed_count,
             "results": [r.model_dump(mode="json") for r in results],
             "published_at": datetime.utcnow().isoformat()}
-
-
-@router.get("/articles")
-async def get_articles(limit: int = 20, category: Optional[str] = None):
+@router.get("/articles", summary="Get all published articles")
+async def get_published_articles(
+    limit: int = Query(default=20, le=100),
+    category: Optional[str] = None,
+    skip: int = 0
+):
     db = get_db()
-    query = {"category": category} if category else {}
-    cursor = db["published_articles"].find(query).sort("published_at", -1).limit(limit)
+    
+    # Don't filter by status — return all articles that exist
+    query = {}
+    if category:
+        query["category"] = category
+
+    cursor = db["articles"].find(query).sort("published_at", -1).skip(skip).limit(limit)
     articles = []
     async for doc in cursor:
-        doc["id"] = str(doc.pop("_id"))
+        # Normalize ID
+        doc["id"] = str(doc.get("pipeline_id") or doc.get("_id", ""))
+        doc["published_at"] = doc.get("published_at") or doc.get("created_at", "")
+        doc.pop("_id", None)
         articles.append(doc)
-    return {"articles": articles, "total": len(articles)}
 
+    total = await db["articles"].count_documents(query)
+    return {"articles": articles, "total": total}
 
-@router.get("/articles/{pipeline_id}")
-async def get_article(pipeline_id: str):
+@router.get("/articles/{article_id}", summary="Get single published article")
+async def get_single_article(article_id: str):
     db = get_db()
-    doc = await db["published_articles"].find_one({"_id": pipeline_id})
+    # Try by pipeline_id first, then by _id
+    doc = await db["articles"].find_one({"pipeline_id": article_id})
+    if not doc:
+        doc = await db["articles"].find_one({"_id": article_id})
     if not doc:
         return {"error": "Article not found"}
-    doc["id"] = str(doc.pop("_id"))
+
+    doc["id"] = str(doc.get("pipeline_id") or doc.get("_id", ""))
+    doc.pop("_id", None)
     return doc
+
+
+@router.post("/backfill", summary="Backfill articles from pipelines")
+async def backfill_articles():
+    """One-time fix: copies all completed pipelines into articles collection"""
+    db = get_db()
+    pipelines = db["pipelines"].find({"status": "completed"})
+    count = 0
+    async for p in pipelines:
+        if not p.get("article"):
+            continue
+        article_doc = p["article"]
+        pid = p.get("pipeline_id") or str(p.get("_id", ""))
+        article_doc["_id"] = pid
+        article_doc["pipeline_id"] = pid
+        article_doc["id"] = pid
+        article_doc["status"] = "published"
+        article_doc["published_at"] = (
+            p.get("updated_at") or article_doc.get("created_at", "")
+        )
+        await db["articles"].replace_one(
+            {"_id": pid}, article_doc, upsert=True
+        )
+        count += 1
+    return {"backfilled": count}
+
+

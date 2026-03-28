@@ -60,9 +60,19 @@ export const publishContent = async (data: PublishInput) => {
   return res.data
 }
 
-export const getPublishedArticles = async (limit = 20) => {
-  const res = await API.get("/publish/articles", { params: { limit } })
-  return res.data
+export async function getPublishedArticles(limit = 20) {
+  try {
+    const res = await API.get("/publish/articles", { params: { limit } })
+    const data = res.data
+    // Normalize _id → id for every article
+    const articles = (data.articles || []).map((a: any) => ({
+      ...a,
+      id: a.id || a.pipeline_id || a._id || "",
+    }))
+    return { ...data, articles }
+  } catch {
+    return { articles: [], total: 0 }
+  }
 }
 
 export const getAnalytics = async (id: string) => {
@@ -107,4 +117,24 @@ export interface AdapterInput {
   auth_type: string
   auth_value?: string
   payload_template: Record<string, string>
+}
+
+export function normalizeArticle(a: any) {
+  return {
+    ...a,
+    id: a.id || a.pipeline_id || a._id || "",
+    headline:
+      a.headline ||
+      a.localized_versions?.hi?.title ||
+      a.localized_versions?.ta?.title ||
+      "Untitled Article",
+    body_short:
+      a.body_short ||
+      a.localized_versions?.hi?.summary ||
+      "",
+    body_bullets:
+      a.body_bullets?.length > 0
+        ? a.body_bullets
+        : a.localized_versions?.hi?.bullets || [],
+  }
 }

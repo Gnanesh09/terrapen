@@ -23,7 +23,7 @@ export default function Navbar() {
               <Zap className="w-5 h-5 text-white" />
             </div>
             <span className="text-xl font-black tracking-tight">
-              ZOOFLY<span className="text-green-500">INK</span>
+              New India<span className="text-green-500"> Journal</span>
             </span>
           </Link>
 
