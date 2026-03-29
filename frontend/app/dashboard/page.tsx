@@ -55,7 +55,7 @@ export default function DashboardHome() {
           </p>
         </div>
         <Link
-          href="/dashboard/new"
+          href="/dashboard/workspace/new"
           className="flex items-center gap-2 bg-green-500 hover:bg-green-400 text-black font-bold px-4 py-2 rounded-lg text-sm transition-colors"
         >
           <FilePlus className="w-4 h-4" /> New Brief

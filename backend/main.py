@@ -1,3 +1,5 @@
+from dotenv import load_dotenv
+load_dotenv() 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
@@ -8,6 +10,8 @@ from api.review import router as review_router
 from api.publish import router as publish_router
 from api.analytics import router as analytics_router
 from api.adapters import router as adapters_router
+from api.workspace import router as workspace_router
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -44,7 +48,7 @@ app.include_router(review_router)
 app.include_router(publish_router)
 app.include_router(analytics_router)
 app.include_router(adapters_router)
-
+app.include_router(workspace_router)
 @app.get("/", tags=["Health"])
 async def root():
     return {"service": "ZOOFLY Content OS", "version": "1.0.0",
